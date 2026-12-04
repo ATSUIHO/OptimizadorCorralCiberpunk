@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CYBERPUNK MATH LAB // CORRAL OPTIMIZER</title>
+<style>
+  :root{
+    --bg:#070a0f;
+    --panel:#0d1219;
+    --panel2:#111821;
+    --line:#2a3542;
+    --cyan:#00f6ff;
+    --pink:#ff2bd6;
+    --yellow:#f7ff00;
+    --green:#68ff8d;
+    --red:#ff4d68;
+    --text:#e9f1f7;
+    --muted:#8c9aaa;
+    --shadow:0 0 18px rgba(0,246,255,.18), inset 0 0 22px rgba(0,246,255,.03);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(0,246,255,.08), transparent 28%),
+      radial-gradient(circle at 85% 25%, rgba(255,43,214,.07), transparent 30%),
+      linear-gradient(180deg,#05070b 0%,#090d13 100%);
+    color:var(--text);
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    overflow-x:hidden;
+  }
+
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    opacity:.12;
+    background-image:
+      linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+    background-size:28px 28px;
+    mask-image:linear-gradient(to bottom,rgba(0,0,0,.8),transparent);
+  }
+
+  .wrap{max-width:1400px;margin:0 auto;padding:22px}
+
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:20px;
+    border:1px solid var(--line);
+    background:rgba(13,18,25,.88);
+    box-shadow:var(--shadow);
+    padding:16px 18px;
+    position:sticky;
+    top:10px;
+    z-index:20;
+    backdrop-filter:blur(10px);
+  }
+
+  .brand{
+    font-weight:900;
+    letter-spacing:2px;
+    color:var(--cyan);
+    text-shadow:0 0 10px rgba(0,246,255,.55);
+    font-size:18px;
+  }
+
+  .status{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    color:var(--muted);
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+  }
+  .dot{
+    width:9px;height:9px;border-radius:50%;
+    background:var(--green);
+    box-shadow:0 0 12px var(--green);
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: 1.02fr 1.18fr;
+    gap:18px;
+    margin-top:18px;
+  }
+
+  .panel{
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(15,21,29,.96),rgba(8,12,18,.96));
+    box-shadow:var(--shadow);
+    padding:18px;
+    position:relative;
+    overflow:hidden;
+  }
+
+  .panel::after{
+    content:"";
+    position:absolute;
+    width:90px;height:2px;
+    background:var(--cyan);
+    box-shadow:0 0 12px var(--cyan);
+    left:-1px;top:-1px;
+  }
+
+  .panel-title{
+    font-size:12px;
+    color:var(--muted);
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+
+  .hero{
+    grid-column:1 / -1;
+    padding:22px;
+  }
+
+  .hero h1{
+    margin:0 0 8px;
+    font-size:clamp(28px,4vw,46px);
+    line-height:1;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+
+  .hero h1 span{color:var(--yellow);text-shadow:0 0 14px rgba(247,255,0,.22)}
+  .hero p{margin:0;color:var(--muted);max-width:850px}
+
+  .stepper{
+    display:flex;
+    gap:7px;
+    flex-wrap:wrap;
+    margin-top:18px;
+  }
+  .step-dot{
+    width:36px;height:6px;
+    background:#27313c;
+    border:0;
+    cursor:pointer;
+    transition:.2s;
+  }
+  .step-dot.active{
+    background:var(--cyan);
+    box-shadow:0 0 10px rgba(0,246,255,.8);
+  }
+  .step-dot.done{background:#24666b}
+
+  .step-card{
+    min-height:330px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+  }
+
+  .step-number{
+    color:var(--pink);
+    font-weight:800;
+    letter-spacing:2px;
+    font-size:13px;
+  }
+
+  .step-title{
+    font-size:26px;
+    margin:6px 0 14px;
+  }
+
+  .explain{
+    color:#c8d2dc;
+    line-height:1.6;
+    max-width:760px;
+  }
+
+  .equation{
+    border-left:3px solid var(--cyan);
+    background:#081017;
+    padding:14px 16px;
+    margin:18px 0;
+    font-size:24px;
+    font-family:Consolas, "Courier New", monospace;
+    color:var(--yellow);
+    text-shadow:0 0 8px rgba(247,255,0,.15);
+    overflow:auto;
+  }
+
+  .mini{
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  .controls{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    margin-top:18px;
+  }
+
+  button{
+    font:inherit;
+  }
+
+  .btn{
+    border:1px solid var(--cyan);
+    color:var(--cyan);
+    background:#071015;
+    padding:10px 14px;
+    cursor:pointer;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-weight:800;
+  }
+  .btn:hover{background:#0c2127;box-shadow:0 0 14px rgba(0,246,255,.15)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+
+  .viz{
+    display:grid;
+    grid-template-columns: 1.15fr .85fr;
+    gap:14px;
+    margin-top:10px;
+  }
+
+  .corral-wrap{
+    min-height:470px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      linear-gradient(45deg, rgba(255,255,255,.02) 25%, transparent 25%,
+      transparent 75%, rgba(255,255,255,.02) 75%),
+      linear-gradient(45deg, rgba(255,255,255,.02) 25%, transparent 25%,
+      transparent 75%, rgba(255,255,255,.02) 75%);
+    background-size:24px 24px;
+    background-position:0 0,12px 12px;
+    border:1px solid #1d2731;
+  }
+
+  .corral-stage{position:relative;width:min(450px,90%);aspect-ratio:4/5}
+  .outer{
+    position:absolute;
+    left:17%; right:17%; top:12%; bottom:12%;
+    border:5px solid var(--yellow);
+    box-shadow:0 0 16px rgba(247,255,0,.3);
+  }
+  .divider{
+    position:absolute;
+    left:0; right:0; top:50%;
+    border-top:4px solid var(--pink);
+    box-shadow:0 0 14px rgba(255,43,214,.35);
+  }
+
+  .label{
+    position:absolute;
+    font-family:Consolas, monospace;
+    font-size:12px;
+    font-weight:800;
+    background:#071015;
+    border:1px solid currentColor;
+    padding:5px 8px;
+  }
+
+  .label.x{
+    left:4%; top:50%; transform:translateY(-50%);
+    color:var(--cyan);
+  }
+  .label.y1{left:50%;top:4%;transform:translateX(-50%);color:var(--green)}
+  .label.y2{left:50%;top:50%;transform:translate(-50%,-50%);color:var(--pink)}
+  .label.y3{left:50%;bottom:4%;transform:translateX(-50%);color:var(--green)}
+
+  .corner{
+    position:absolute;
+    width:10px;height:10px;
+    border-color:var(--cyan);
+  }
+  .c1{left:14%;top:9%;border-left:2px solid;border-top:2px solid}
+  .c2{right:14%;top:9%;border-right:2px solid;border-top:2px solid}
+  .c3{left:14%;bottom:9%;border-left:2px solid;border-bottom:2px solid}
+  .c4{right:14%;bottom:9%;border-right:2px solid;border-bottom:2px solid}
+
+  .corral-name{
+    position:absolute;
+    left:50%; transform:translateX(-50%);
+    color:#cfd8df;
+    font-weight:800;
+    letter-spacing:1px;
+    font-size:14px;
+  }
+  .name1{top:31%}
+  .name2{top:68%}
+
+  .metrics{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+
+  .metric{
+    padding:12px;
+    border:1px solid #23303c;
+    background:#0a1017;
+  }
+
+  .metric .k{
+    color:var(--muted);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+  }
+  .metric .v{
+    margin-top:4px;
+    font-family:Consolas, monospace;
+    color:var(--yellow);
+    font-size:22px;
+  }
+
+  .slider-box{margin-top:14px;padding-top:14px;border-top:1px solid #1e2933}
+  input[type="range"]{width:100%;accent-color:var(--cyan)}
+  .slider-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .readout{font-family:Consolas,monospace;color:var(--cyan)}
+
+  .formula-chain{
+    display:grid;
+    gap:8px;
+    margin-top:12px;
+  }
+  .chain-item{
+    padding:10px 12px;
+    border:1px solid #23303c;
+    background:#080d13;
+    color:#c8d2dc;
+    font-family:Consolas,monospace;
+  }
+  .chain-item strong{color:var(--yellow)}
+  .chain-item.active{
+    border-color:var(--pink);
+    box-shadow:0 0 12px rgba(255,43,214,.14);
+  }
+
+  .footer-note{
+    margin-top:18px;
+    color:#6f7f8f;
+    font-size:12px;
+    text-align:center;
+    letter-spacing:.8px;
+  }
+
+  @media (max-width: 980px){
+    .grid{grid-template-columns:1fr}
+    .viz{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">CYBERPUNK MATH LAB // CORRAL OPTIMIZER</div>
+    <div class="status"><span class="dot"></span> SYSTEM ONLINE</div>
+  </div>
+
+  <section class="panel hero">
+    <div class="panel-title">OPTIMIZATION TRAINING MODULE</div>
+    <h1>300 M DE MALLA <span>// ÁREA MÁXIMA</span></h1>
+
+    <div class="stepper" id="stepper"></div>
+  </section>
+
+  <section class="panel step-card">
+    <div>
+      <div class="step-number" id="stepNumber">STEP 01</div>
+      <div class="step-title" id="stepTitle">El problema</div>
+      <div class="explain" id="stepExplain"></div>
+      <div class="equation" id="stepEquation"></div>
+      <div class="mini" id="stepMini"></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="prevBtn">← PREV</button>
+      <button class="btn" id="nextBtn">NEXT →</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">LIVE GEOMETRY // VISUALIZACIÓN</div>
+
+    <div class="viz">
+      <div class="corral-wrap">
+        <div class="corral-stage">
+          <div class="outer">
+            <div class="divider"></div>
+            <div class="corral-name name1">CORRAL 1</div>
+            <div class="corral-name name2">CORRAL 2</div>
+          </div>
+
+          <div class="label x" id="xLabel">x = 75 m</div>
+          <div class="label y1" id="y1Label">y = 50 m</div>
+          <div class="label y2" id="y2Label">y = 50 m</div>
+          <div class="label y3" id="y3Label">y = 50 m</div>
+
+          <span class="corner c1"></span><span class="corner c2"></span>
+          <span class="corner c3"></span><span class="corner c4"></span>
+        </div>
+      </div>
+
+      <div>
+        <div class="metrics">
+          <div class="metric"><div class="k">Malla total</div><div class="v">300 m</div></div>
+          <div class="metric"><div class="k">Área</div><div class="v" id="areaMetric">3750 m²</div></div>
+          <div class="metric"><div class="k">x calculada</div><div class="v" id="xMetric">75 m</div></div>
+          <div class="metric"><div class="k">y actual</div><div class="v" id="yMetric">50 m</div></div>
+        </div>
+
+        <div class="slider-box">
+          <div class="slider-row">
+            <span class="mini">AJUSTAR Y</span>
+            <span class="readout" id="sliderReadout">50.0 m</span>
+          </div>
+          <input id="ySlider" type="range" min="10" max="90" step="0.5" value="50">
+          <div class="mini">x se recalcula usando: x = 150 − 1.5y</div>
+        </div>
+
+        <div class="formula-chain" id="formulaChain"></div>
+      </div>
+    </div>
+
+    <div class="footer-note">TIP: mueve Y alrededor de 50 para ver por qué el área aumenta, llega al máximo y luego disminuye.</div>
+  </section>
+</div>
+
+<script>
+const steps = [
+  {
+    title:"El problema",
+    explain:"Tenemos 300 metros de malla para dos corrales rectangulares iguales y contiguos. Queremos encontrar sus dimensiones para que el área cercada sea máxima.",
+    equation:"300 m de malla • 2 corrales iguales",
+    mini:"Objetivo: aprovechar al máximo el material disponible."
+  },
+  {
+    title:"Variables",
+    explain:"x representa la altura total de la figura y y representa el ancho. Hay 2 lados verticales y 3 lados horizontales, incluyendo la división interna.",
+    equation:"x = altura total   •   y = ancho",
+    mini:"La cerca del medio también consume malla."
+  },
+  {
+    title:"Restricción",
+    explain:"Sumamos todos los tramos de malla: dos lados verticales de longitud x y tres lados horizontales de longitud y.",
+    equation:"2x + 3y = 300",
+    mini:"La restricción representa los 300 m disponibles."
+  },
+  {
+    title:"Función objetivo",
+    explain:"La figura completa tiene dimensiones x por y, así que el área total es el producto de esas dimensiones.",
+    equation:"A = x · y",
+    mini:"Queremos maximizar A."
+  },
+  {
+    title:"Despeje",
+    explain:"Como tenemos x y y, dejamos una sola variable. Despejamos x de la restricción.",
+    equation:"2x = 300 − 3y   →   x = 150 − 1.5y",
+    mini:"Ahora x depende de y."
+  },
+  {
+    title:"Función de área",
+    explain:"Sustituimos x dentro del área y desarrollamos. Esta es la función que vamos a derivar.",
+    equation:"A(y) = (150 − 1.5y)y = 150y − 1.5y²",
+    mini:"Pronunciación: 'uno punto cinco ye al cuadrado'."
+  },
+  {
+    title:"Primera derivada",
+    explain:"Derivamos término a término con la regla de la potencia. La primera derivada nos permite localizar el punto crítico.",
+    equation:"A′(y) = 150 − 3y",
+    mini:"Regla: yⁿ → n·yⁿ⁻¹."
+  },
+  {
+    title:"Punto crítico",
+    explain:"Igualamos la primera derivada a cero. Así encontramos el valor de y donde la pendiente de la función de área es cero.",
+    equation:"150 − 3y = 0   →   y = 50 m",
+    mini:"Este valor es candidato a máximo."
+  },
+  {
+    title:"Segunda derivada",
+    explain:"Volvemos a derivar la primera derivada. Como obtenemos un número negativo, la función es cóncava hacia abajo y confirmamos el máximo.",
+    equation:"A″(y) = −3 < 0",
+    mini:"Negativa → máximo."
+  },
+  {
+    title:"Resultado",
+    explain:"Sustituimos y = 50 en el despeje de x. Después calculamos el área máxima.",
+    equation:"x = 150 − 1.5(50) = 75 m   •   A = 75·50 = 3750 m²",
+    mini:"Figura completa: 75 m × 50 m."
+  }
+];
+
+let current = 0;
+
+const stepNumber = document.getElementById("stepNumber");
+const stepTitle = document.getElementById("stepTitle");
+const stepExplain = document.getElementById("stepExplain");
+const stepEquation = document.getElementById("stepEquation");
+const stepMini = document.getElementById("stepMini");
+const stepper = document.getElementById("stepper");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+
+function renderStepper(){
+  stepper.innerHTML = "";
+  steps.forEach((_, i)=>{
+    const b = document.createElement("button");
+    b.className = "step-dot" + (i === current ? " active" : i < current ? " done" : "");
+    b.title = `Paso ${i+1}`;
+    b.onclick = () => { current = i; renderStep(); };
+    stepper.appendChild(b);
+  });
+}
+
+function renderStep(){
+  const s = steps[current];
+  stepNumber.textContent = `STEP ${String(current+1).padStart(2,"0")}`;
+  stepTitle.textContent = s.title;
+  stepExplain.textContent = s.explain;
+  stepEquation.textContent = s.equation;
+  stepMini.textContent = s.mini;
+  prevBtn.disabled = current === 0;
+  nextBtn.disabled = current === steps.length-1;
+  renderStepper();
+  renderChain();
+}
+
+prevBtn.onclick = () => { if(current>0){ current--; renderStep(); } };
+nextBtn.onclick = () => { if(current<steps.length-1){ current++; renderStep(); } };
+
+const ySlider = document.getElementById("ySlider");
+const xMetric = document.getElementById("xMetric");
+const yMetric = document.getElementById("yMetric");
+const areaMetric = document.getElementById("areaMetric");
+const sliderReadout = document.getElementById("sliderReadout");
+const xLabel = document.getElementById("xLabel");
+const y1Label = document.getElementById("y1Label");
+const y2Label = document.getElementById("y2Label");
+const y3Label = document.getElementById("y3Label");
+const formulaChain = document.getElementById("formulaChain");
+
+function updateGeometry(){
+  const y = Number(ySlider.value);
+  const x = 150 - 1.5*y;
+  const area = x*y;
+
+  xMetric.textContent = `${x.toFixed(1)} m`;
+  yMetric.textContent = `${y.toFixed(1)} m`;
+  areaMetric.textContent = `${area.toFixed(1)} m²`;
+  sliderReadout.textContent = `${y.toFixed(1)} m`;
+
+  xLabel.textContent = `x = ${x.toFixed(1)} m`;
+  y1Label.textContent = `y = ${y.toFixed(1)} m`;
+  y2Label.textContent = `y = ${y.toFixed(1)} m`;
+  y3Label.textContent = `y = ${y.toFixed(1)} m`;
+
+  const optimal = Math.abs(y - 50) < 0.01;
+  areaMetric.style.color = optimal ? "var(--green)" : "var(--yellow)";
+  areaMetric.style.textShadow = optimal ? "0 0 10px rgba(104,255,141,.45)" : "none";
+
+  renderChain(y, x, area, optimal);
+}
+
+function renderChain(y=50, x=75, area=3750, optimal=true){
+  formulaChain.innerHTML = `
+    <div class="chain-item ${Math.abs(y-50)<.01 ? "active":""}">
+      <strong>RESTRICCIÓN</strong><br>2(${x.toFixed(1)}) + 3(${y.toFixed(1)}) = ${(2*x+3*y).toFixed(1)} m
+    </div>
+    <div class="chain-item ${Math.abs(y-50)<.01 ? "active":""}">
+      <strong>ÁREA</strong><br>A = ${x.toFixed(1)} × ${y.toFixed(1)} = ${area.toFixed(1)} m²
+    </div>
+    <div class="chain-item">
+      <strong>ESTADO</strong><br>${optimal ? "OPTIMAL CONFIGURATION // y = 50 m" : "NON-OPTIMAL // busca el máximo alrededor de y = 50 m"}
+    </div>
+  `;
+}
+
+ySlider.addEventListener("input", updateGeometry);
+
+renderStep();
+updateGeometry();
+</script>
+</body>
+</html>
